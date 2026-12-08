@@ -611,9 +611,9 @@ function buildBusinessStatsEmail({ dateLabel, timeSlot, data, officeName }) {
 function buildDonationEmail({ dateLabel, timeSlot, data, officeName }) {
     const { active, archived, totalActive, totalArchived } = data;
     const body = `
-        ${sectionTitle('✅', 'সক্রিয় অনুদান রেকর্ড', active.length)}
+        ${sectionTitle('✅', 'সক্রিয় অর্থ সংগ্রহ রেকর্ড', active.length)}
         ${tableHTML(['কোড','নাম','শাখা','ধরণ','টাকা','তারিখ'], active,
-            'কোনো সক্রিয় অনুদান রেকর্ড নেই।', { amountCols: ['amount'], badgeCols: { type: 'type' } })}
+            'কোনো সক্রিয় অর্থ সংগ্রহ রেকর্ড নেই।', { amountCols: ['amount'], badgeCols: { type: 'type' } })}
         ${active.length > 0 ? `<p style="text-align:right;font-weight:900;color:#7c3aed;font-family:${FONT_STACK};margin:8px 0 24px">সক্রিয় মোট: ${formatTaka(totalActive)}</p>` : ''}
         ${sectionTitle('📦', 'আর্কাইভ রেকর্ড', archived.length)}
         ${tableHTML(['কোড','নাম','শাখা','ধরণ','টাকা','তারিখ'], archived,
@@ -621,7 +621,7 @@ function buildDonationEmail({ dateLabel, timeSlot, data, officeName }) {
         ${archived.length > 0 ? `<p style="text-align:right;font-weight:900;color:#6b7280;font-family:${FONT_STACK};margin:8px 0 0">আর্কাইভ মোট: ${formatTaka(totalArchived)}</p>` : ''}`;
     return emailShell({
         headerAccent: '#7c3aed', headerAccent2: '#251577',
-        icon: '🤝', title: 'অনুদান — সম্পূর্ণ তালিকা',
+        icon: '🤝', title: 'অর্থ সংগ্রহ — সম্পূর্ণ তালিকা',
         subtitle: 'সক্রিয় ও আর্কাইভ সহ সকল রেকর্ড',
         dateLabel, timeSlot, officeName, bodyHTML: body,
         statCards: [
@@ -768,13 +768,13 @@ const PAGE_MAP = {
             `💵 অগ্রিম পরিশোধ — সক্রিয়: ${data.active.length}টি · আর্কাইভ: ${data.archived.length}টি · ${dateLabel}`,
     },
     donation: {
-        name: 'অনুদান', icon: '🤝', timeSlot: '⏰ রাত ৮টা',
+        name: 'অর্থ সংগ্রহ', icon: '🤝', timeSlot: '⏰ রাত ৮টা',
         fetch:      (uid) => fetchDonations(uid),
         isEmpty:    (data) => data.active.length === 0 && data.archived.length === 0,
         totalRows:  (data) => data.active.length + data.archived.length,
         buildEmail: (p)   => buildDonationEmail(p),
         subject:    (dateLabel, data) =>
-            `🤝 অনুদান — সক্রিয়: ${data.active.length}টি · আর্কাইভ: ${data.archived.length}টি · ${dateLabel}`,
+            `🤝 অর্থ সংগ্রহ — সক্রিয়: ${data.active.length}টি · আর্কাইভ: ${data.archived.length}টি · ${dateLabel}`,
     },
 };
 
