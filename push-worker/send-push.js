@@ -182,11 +182,6 @@ const HOUR_SCHEDULE = {
             countLabel: 'টি ফান্ড এন্ট্রি', collection: 'fund_logs', orderByField: 'created_at',
         },
         {
-            tag: 'hbl-recovery', icon: '🏧', title: 'গৃহ ঋণ পরিশোধ',
-            body: 'HBL রিকভারি রেকর্ড পর্যালোচনা করুন।',
-            countLabel: 'টি রিকভারি রেকর্ড', collection: 'hbl_recovery_records', countField: null,
-        },
-        {
             tag: 'vat-tax', icon: '🧾', title: 'ভ্যাট-ট্যাক্স হিসাব',
             body: 'ভ্যাট ও ট্যাক্স হিসাব পর্যালোচনা করুন।',
             countLabel: 'টি পেমেন্ট রেকর্ড', collection: 'vat_payments',
@@ -263,7 +258,7 @@ const HOUR_SCHEDULE = {
         },
         {
             tag: 'license-forwarding', icon: '📜', title: 'লাইসেন্স ফরোয়ার্ডিং এন্ট্রি',
-            body: 'লাইসেন্স ফরওয়ার্ডিং এন্ট্রি পর্যালোচনা করুন।',
+            body: 'লাইসেন্স ফরোয়ার্ডিং এন্ট্রি পর্যালোচনা করুন।',
             countLabel: 'টি এন্ট্রি', collection: 'license_archive', countField: null,
         },
         {
@@ -275,22 +270,12 @@ const HOUR_SCHEDULE = {
     ],
 
     18: [
-        {
-            tag: 'personal-dues', icon: '💳', title: 'ব্যক্তিগত বকেয়া',
-            body: 'ব্যক্তিগত বকেয়ার তালিকা পর্যালোচনা করুন।',
-            countLabel: 'টি বকেয়া এন্ট্রি', collection: 'personal_dues',
-        },
-        {
-            tag: 'personal-expense', icon: '💸', title: 'ব্যক্তিগত খরচ',
-            body: 'আজকের ব্যক্তিগত খরচের হিসাব দেখুন।',
-            countLabel: 'টি খরচ এন্ট্রি', collection: 'personal_expenses', countField: null,
-        },
     ],
 
     20: [
         {
-            tag: 'donation', icon: '🤲', title: 'অনুদান',
-            body: 'দান ও চাঁদার রেকর্ড পর্যালোচনা করুন।',
+            tag: 'donation', icon: '🤲', title: 'অর্থ সংগ্রহ',
+            body: 'অর্থ সংগ্রহের রেকর্ড পর্যালোচনা করুন।',
             countLabel: 'টি রেকর্ড', collection: 'donations', countField: null,
         },
         { tag: 'help', icon: '❓', title: 'সহায়তা', body: 'সহায়তা তালিকা পর্যালোচনা করুন।', staticOnly: true },
@@ -993,8 +978,8 @@ function buildTaskReminderPayload(statusKey, pendingTasks, uid, deviceName) {
     return {
         title:              `📋 ${pendingTasks.length} টি টাস্ক অপেক্ষমান${breakdownText}`,
         body:               `প্রথম: "${firstTitle.slice(0, 50)}" — বিস্তারিত দেখতে ট্যাপ করুন`,
-        icon:               'https://raw.githubusercontent.com/sifatahmedpro/PettyCash-Statement/main/logo.png',
-        badge:              'https://raw.githubusercontent.com/sifatahmedpro/PettyCash-Statement/main/logo.png',
+        icon:               'https://jbcpettycash.web.app/components/logos/logo.png',
+        badge:              'https://jbcpettycash.web.app/components/logos/logo.png',
         tag:                `task-reminder-${statusKey}`,
         requireInteraction: true,
         vibrate:            [200, 100, 200],
@@ -1023,8 +1008,8 @@ function buildModulePayload(module, statusKey, uid, count, docs, deviceName) {
     return {
         title:              `${module.icon} ${module.title}`,
         body:               buildRichBody(module, count, docs),
-        icon:               'https://raw.githubusercontent.com/sifatahmedpro/PettyCash-Statement/main/logo.png',
-        badge:              'https://raw.githubusercontent.com/sifatahmedpro/PettyCash-Statement/main/logo.png',
+        icon:               'https://jbcpettycash.web.app/components/logos/logo.png',
+        badge:              'https://jbcpettycash.web.app/components/logos/logo.png',
         tag:                `notif-${module.tag}-${statusKey}`,
         requireInteraction: false,
         vibrate:            [100, 50, 100],
