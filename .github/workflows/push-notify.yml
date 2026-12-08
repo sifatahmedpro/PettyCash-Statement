@@ -214,6 +214,7 @@ jobs:
           VAPID_SUBJECT:              ${{ secrets.VAPID_SUBJECT }}
           ACTION_TOKEN_SECRET:        ${{ secrets.ACTION_TOKEN_SECRET }}   # Option D: signs the closed-tab action token
           FORCE_SEND:                 ${{ github.event.inputs.force_send }}
+          CRON_SCHEDULE:              ${{ github.event.schedule }}
           DRY_RUN:                    ${{ github.event.inputs.dry_run }}
           RESET_SEEN_TODAY:           ${{ github.event.inputs.reset_seen_today || 'false' }}
           RUN_ID:                     ${{ github.run_id }}
