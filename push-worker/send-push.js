@@ -419,6 +419,18 @@ function resolveSlotHour(dhakaHour) {
     return null;
 }
 
+// A scheduled run uses the slot of the cron that fired, even when GitHub starts it late.
+// Keys must match the crons in push-notify.yml (single spaces). Manual runs have no cron.
+const CRON_SLOTS = {
+    '7 0 * * *': 6,    '55 1 * * *': 8,   '55 3 * * *': 10,
+    '55 5 * * *': 12,  '55 7 * * *': 14,  '55 9 * * *': 16,
+    '55 11 * * *': 18, '55 13 * * *': 20, '55 15 * * *': 22,
+};
+
+function slotFromCron(cron) {
+    return CRON_SLOTS[String(cron || '').trim().split(/\s+/).join(' ')] ?? null;
+}
+
 function getTodayDhaka() {
     const dhaka = new Date(Date.now() + 6 * 3600 * 1000);
     return dhaka.getUTCFullYear() + '-' +
@@ -1632,7 +1644,7 @@ async function runPushWorker() {
     const dhakaHour    = getDhakaHour();
     const today        = getTodayDhaka();
     const isActive     = dhakaHour >= CONFIG.ACTIVE_HOUR_START && dhakaHour < CONFIG.ACTIVE_HOUR_END;
-    const resolvedSlot = resolveSlotHour(dhakaHour);
+    const resolvedSlot = slotFromCron(process.env.CRON_SCHEDULE) ?? resolveSlotHour(dhakaHour);
     const hasSlot      = resolvedSlot !== null;
 
     if ((CONFIG.IS_MANUAL_TRIGGER || CONFIG.FORCE_SEND) && !CONFIG.RESET_SEEN_TODAY) {
