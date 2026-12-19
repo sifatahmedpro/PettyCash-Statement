@@ -866,6 +866,52 @@ async function getCollectionData(uid, module) {
 }
 
 // ══════════════════════════════════════════════════════════════
+// PUSH LANGUAGE (2026-12-12, Fix 531)
+// The push text follows the recipient's saved language (settings.language).
+// Anything other than 'en' (missing row, error) gives Bangla. Stored data
+// (push_logs, push_run_logs, the bell notification row) stays Bangla.
+// ══════════════════════════════════════════════════════════════
+
+async function getUserLang(uid) {
+    try {
+        const { data, error } = await getDB()
+            .from('settings').select('language').eq('uid', uid).maybeSingle();
+        if (error) throw error;
+        return data?.language === 'en' ? 'en' : 'bn';
+    } catch (err) {
+        logger.warn('getUserLang failed — using Bangla', { uid, error: err.message });
+        return 'bn';
+    }
+}
+
+// tag: [title, body, countLabel singular, countLabel plural]
+const MODULE_EN = {
+    'advance-payment':    ['Advance Payment', 'Review the advance payment records.', 'active record', 'active records'],
+    'manpower':           ['Manpower Management', "Review today's manpower list.", 'staff member', 'staff members'],
+    'policy-files':       ['Policy Files', 'Update the policy file list.', 'policy', 'policies'],
+    'fund-archive':       ['Fund Management', 'Review the fund archive records.', 'fund entry', 'fund entries'],
+    'vat-tax':            ['VAT-Tax Calculation', 'Review the VAT and tax calculation.', 'payment record', 'payment records'],
+    'revenue-entry':      ['Revenue Entry', "Review today's revenue entries.", 'entry', 'entries'],
+    'office-issue':       ['Office Issue & Solution', 'See the office issue and solution list.', 'unresolved issue', 'unresolved issues'],
+    'notesheet':          ['Notesheet', 'Review the notesheet reports.', 'active notesheet', 'active notesheets'],
+    'lunch-allowance':    ['Lunch Allowance Management', 'Review the lunch allowance records.'],
+    'transport-bill':     ['Transport Bill', 'Review the transport bill archive.', 'bill record', 'bill records'],
+    'business-stats':     ['Business Statistics & Review', 'See the business statistics reports.', 'report', 'reports'],
+    'various-calculators':['Various Calculators', "Use the calculators for today's calculations."],
+    'stationary-item':    ['Stationery Supply', 'Review the stationery report.', 'report', 'reports'],
+    'medical-bill':       ['Medical Bill Payment', 'Review the medical bill payment archive.', 'record', 'records'],
+    'ta-bill':            ['Travel Bill', 'Review the travel bill records.', 'bill', 'bills'],
+    'license-forwarding': ['License Forwarding Entry', 'Review the license forwarding entries.', 'entry', 'entries'],
+    'premium-submit':     ['Premium Deposit', 'Review the premium deposit records.', 'premium entry', 'premium entries'],
+    'donation':           ['Money Collection', 'Review the money collection records.', 'record', 'records'],
+    'help':               ['Help', 'Review the help list.'],
+    'help-requisition':   ['Requisition List and Fix Notes', 'Review the stationery requisitions and fix notes.'],
+    'proposal-index':     ['Proposal Register', 'Review the proposal register.', 'proposal', 'proposals'],
+    'fpr-register':       ['FPR Register', 'Review the FPR register.', 'FPR entry', 'FPR entries'],
+    'license-archive':    ['License Forwarding Archive', 'Review the agency registration archive.', 'archive entry', 'archive entries'],
+};
+
+// ══════════════════════════════════════════════════════════════
 // PUSH PAYLOAD BUILDERS  (unchanged)
 // ══════════════════════════════════════════════════════════════
 
@@ -895,7 +941,7 @@ const _PREVIEW_FIELDS = {
     'license-archive':    ['dateCreated', 'totalAgents'],
 };
 
-function _docPreviewLine(docData, moduleTag) {
+function _docPreviewLine(docData, moduleTag, lang = 'bn') {
     if (!docData) return null;
 
     if (moduleTag === 'business-stats') {
@@ -905,13 +951,14 @@ function _docPreviewLine(docData, moduleTag) {
     if (moduleTag === 'medical-bill') {
         const parts = [
             docData.date,
-            docData.totalEntries != null ? `${docData.totalEntries}টি এন্ট্রি` : '',
+            docData.totalEntries != null ? (lang === 'en' ? `${docData.totalEntries} ${Number(docData.totalEntries) === 1 ? 'entry' : 'entries'}` : `${docData.totalEntries}টি এন্ট্রি`) : '',
             docData.totalAmount  != null ? `৳${docData.totalAmount}` : '',
         ].filter(Boolean);
         return (parts.join(' — ') || null)?.slice(0, 40) ?? null;
     }
     if (moduleTag === 'fund-archive') {
-        const typeLabel = { opening: 'জের', fund: 'ফান্ড', expense: 'খরচ' }[docData.type] || docData.type || '';
+        const typeLabels = lang === 'en' ? { opening: 'Opening', fund: 'Fund', expense: 'Expense' } : { opening: 'জের', fund: 'ফান্ড', expense: 'খরচ' };
+        const typeLabel = typeLabels[docData.type] || docData.type || '';
         return ([typeLabel, docData.amount != null ? `৳${docData.amount}` : '', docData.method || '']
             .filter(Boolean).join(' ') || null)?.slice(0, 40) ?? null;
     }
@@ -931,16 +978,25 @@ function _docPreviewLine(docData, moduleTag) {
     return null;
 }
 
-function buildRichBody(module, count, docs) {
-    if (module.staticOnly || !module.collection) return module.body || `${module.title} পর্যালোচনা করুন।`;
+function buildRichBody(module, count, docs, lang = 'bn') {
+    const en = lang === 'en' ? MODULE_EN[module.tag] : null;
+    const baseBody = en ? en[1] : (module.body || `${module.title} পর্যালোচনা করুন।`);
+    if (module.staticOnly || !module.collection) return baseBody;
     if (!count || count === 0 || !docs || docs.length === 0)
-        return (module.body || `${module.title} পর্যালোচনা করুন।`) + ' নতুন এন্ট্রি যোগ করবেন?';
+        return baseBody + (en ? ' Add a new entry?' : ' নতুন এন্ট্রি যোগ করবেন?');
 
     const previews = [];
     for (const d of docs.slice(0, 3)) {
-        const line = _docPreviewLine(d, module.tag);
+        const line = _docPreviewLine(d, module.tag, en ? 'en' : 'bn');
         if (line && !previews.includes(line)) previews.push(line);
         if (previews.length >= 3) break;
+    }
+
+    if (en) {
+        const label = Number(count) === 1 ? (en[2] || 'entry') : (en[3] || 'entries');
+        return previews.length > 0
+            ? `${count} ${label}: ${previews.join(', ')} — Add a new entry?`
+            : `${count} ${label}. Please review.`;
     }
 
     const countLabel = module.countLabel || 'টি এন্ট্রি';
@@ -973,8 +1029,9 @@ function makeActionToken(uid, statusKey) {
     return body + '.' + sig;
 }
 
-function buildTaskReminderPayload(statusKey, pendingTasks, uid, deviceName) {
-    const firstTitle = pendingTasks[0]?.title || 'কোনো শিরোনাম নেই';
+function buildTaskReminderPayload(statusKey, pendingTasks, uid, deviceName, lang = 'bn') {
+    const en = lang === 'en';
+    const firstTitle = pendingTasks[0]?.title || (en ? 'No title' : 'কোনো শিরোনাম নেই');
 
     // FIX (2026-07-18): summarized push body — counts by status, no full
     // per-task list (OS notifications truncate on most phones). The full
@@ -983,13 +1040,17 @@ function buildTaskReminderPayload(statusKey, pendingTasks, uid, deviceName) {
     const todoCount     = pendingTasks.filter(t => t.status !== 'progress').length;
     const progressCount = pendingTasks.filter(t => t.status === 'progress').length;
     const breakdownParts = [];
-    if (todoCount > 0)     breakdownParts.push(`${todoCount}টি বাকি`);
-    if (progressCount > 0) breakdownParts.push(`${progressCount}টি চলমান`);
+    if (todoCount > 0)     breakdownParts.push(en ? `${todoCount} pending` : `${todoCount}টি বাকি`);
+    if (progressCount > 0) breakdownParts.push(en ? `${progressCount} in progress` : `${progressCount}টি চলমান`);
     const breakdownText = breakdownParts.length > 0 ? ` (${breakdownParts.join(', ')})` : '';
 
     return {
-        title:              `📋 ${pendingTasks.length} টি টাস্ক অপেক্ষমান${breakdownText}`,
-        body:               `প্রথম: "${firstTitle.slice(0, 50)}" — বিস্তারিত দেখতে ট্যাপ করুন`,
+        title:              en
+            ? `📋 ${pendingTasks.length} ${pendingTasks.length === 1 ? 'task' : 'tasks'} waiting${breakdownText}`
+            : `📋 ${pendingTasks.length} টি টাস্ক অপেক্ষমান${breakdownText}`,
+        body:               en
+            ? `First: "${firstTitle.slice(0, 50)}" — tap to see details`
+            : `প্রথম: "${firstTitle.slice(0, 50)}" — বিস্তারিত দেখতে ট্যাপ করুন`,
         icon:               'https://jbcpettycash.web.app/components/logos/logo.png',
         badge:              'https://jbcpettycash.web.app/components/logos/logo.png',
         tag:                `task-reminder-${statusKey}`,
@@ -1002,24 +1063,26 @@ function buildTaskReminderPayload(statusKey, pendingTasks, uid, deviceName) {
             supabaseAnonKey:  CONFIG.SUPABASE_ANON_KEY,   // sw.js sends it as the apikey header to the push-action function (no tab open)
             actionToken:      makeActionToken(uid, statusKey),   // Option D ('' when the secret is not set)
             deviceName:    deviceName || '',
+            lang:          en ? 'en' : 'bn',   // H6: sw.js uses it for the undo notification text
             type:          'task-reminder',
             taskCount:     pendingTasks.length,
             firstTask:     firstTitle,
             url:           'https://jbcpettycash.web.app/htmls/dashboard.html',
         },
         actions: [
-            { action: 'open',      title: '📋 দেখুন'        },
-            { action: 'snooze',    title: '⏰ ১ ঘণ্টা পরে'  },
-            { action: 'mark_read', title: '✅ দেখা হয়েছে'   },
-            { action: 'dismiss',   title: '✕ বন্ধ করুন'     },
+            { action: 'open',      title: en ? '📋 View' : '📋 দেখুন'        },
+            { action: 'snooze',    title: en ? '⏰ In 1 hour' : '⏰ ১ ঘণ্টা পরে'  },
+            { action: 'mark_read', title: en ? '✅ Seen' : '✅ দেখা হয়েছে'   },
+            { action: 'dismiss',   title: en ? '✕ Close' : '✕ বন্ধ করুন'     },
         ],
     };
 }
 
-function buildModulePayload(module, statusKey, uid, count, docs, deviceName) {
+function buildModulePayload(module, statusKey, uid, count, docs, deviceName, lang = 'bn') {
+    const en = lang === 'en';
     return {
-        title:              `${module.icon} ${module.title}`,
-        body:               buildRichBody(module, count, docs),
+        title:              `${module.icon} ${(en && MODULE_EN[module.tag]?.[0]) || module.title}`,
+        body:               buildRichBody(module, count, docs, lang),
         icon:               'https://jbcpettycash.web.app/components/logos/logo.png',
         badge:              'https://jbcpettycash.web.app/components/logos/logo.png',
         tag:                `notif-${module.tag}-${statusKey}`,
@@ -1035,8 +1098,8 @@ function buildModulePayload(module, statusKey, uid, count, docs, deviceName) {
             url:           'https://jbcpettycash.web.app/htmls/dashboard.html',
         },
         actions: [
-            { action: 'open',   title: '📂 দেখুন'       },
-            { action: 'snooze', title: '⏰ ১ ঘণ্টা পরে' },
+            { action: 'open',   title: en ? '📂 View' : '📂 দেখুন'       },
+            { action: 'snooze', title: en ? '⏰ In 1 hour' : '⏰ ১ ঘণ্টা পরে' },
         ],
     };
 }
@@ -1348,8 +1411,9 @@ async function sendModuleNotificationToUser(uid, module, subscriptions, slotHour
     }
 
     const deviceResults = [];
+    const lang = await getUserLang(uid);
     for (const sub of subscriptions) {
-        const payload = buildModulePayload(module, statusKey, uid, count, docs, sub.deviceName);
+        const payload = buildModulePayload(module, statusKey, uid, count, docs, sub.deviceName, lang);
         const dName   = sub.deviceName || 'Unknown Device';
 
         if (CONFIG.DRY_RUN) {
@@ -1458,8 +1522,9 @@ async function sendTaskReminderToUser(uid, today, subscriptions, { cooldownMode 
     }
 
     const deviceResults = [];
+    const lang = await getUserLang(uid);
     for (const sub of subscriptions) {
-        const payload = buildTaskReminderPayload(statusKey, pendingTasks, uid, sub.deviceName);
+        const payload = buildTaskReminderPayload(statusKey, pendingTasks, uid, sub.deviceName, lang);
         const dName   = sub.deviceName || 'Unknown Device';
 
         if (CONFIG.DRY_RUN) {
