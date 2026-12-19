@@ -92,6 +92,12 @@ function getTodayStr() {
 
 function getBengaliDateLabel() {
     const d      = getDhakaDate();
+    if (CUR_LANG === 'en') {   // EN-1: English recipient
+        const daysEn   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        const monthsEn = ['January','February','March','April','May','June',
+                          'July','August','September','October','November','December'];
+        return `${daysEn[d.getUTCDay()]}, ${d.getUTCDate()} ${monthsEn[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    }
     const days   = ['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
     const months = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন',
                     'জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
@@ -121,6 +127,132 @@ function getTargetPage() {
         20: 'donation',        21: 'donation',
     };
     return map[dhakaHour] || null;
+}
+
+// ── 3b. Recipient language (EN-1) ─────────────────────────────
+// Each recipient's language is read from settings.language ('en' or 'bn') and held in CUR_LANG
+// while that one recipient's e-mail is built and sent (the users are processed one after the
+// other, never in parallel). L(bn) returns the English text for a Bangla text in English mode;
+// in Bangla mode, or when a text has no entry, it returns the Bangla text unchanged.
+// Log lines (email_logs, email_run_logs) and console lines are NOT translated: they stay Bangla.
+let CUR_LANG = 'bn';
+
+const EN = {
+    // shell: header, tip box, footer, sender name
+    'অফিস ম্যানেজমেন্ট সিস্টেম': 'Office Management System',
+    'দ্রুত টিপস': 'Quick tip',
+    'নিয়মিত রেকর্ড আপডেট রাখুন। কোনো মুলতবি কাজ থাকলে দ্রুত সম্পন্ন করুন।': 'Keep your records updated regularly. Complete any pending work promptly.',
+    'এই ইমেইল স্বয়ংক্রিয়ভাবে পাঠানো হয়েছে। ইমেইল বন্ধ করতে অ্যাকাউন্ট সেটিংসে যান।': 'This e-mail was sent automatically. To stop e-mails, go to your account settings.',
+    // time slots
+    '⏰ সকাল ১০টা': '⏰ 10 AM',
+    '⏰ দুপুর ১২টা': '⏰ 12 noon',
+    '⏰ বিকাল ২টা': '⏰ 2 PM',
+    '⏰ বিকাল ৪টা': '⏰ 4 PM',
+    '⏰ সন্ধ্যা ৬টা': '⏰ 6 PM',
+    '⏰ রাত ৮টা': '⏰ 8 PM',
+    // badges
+    'উচ্চ': 'High',
+    'সাধারণ': 'Normal',
+    'কম': 'Low',
+    // defaults of the tasks fetcher (kept Bangla in the data, translated only when shown)
+    '(তারিখ নেই)': '(no date)',
+    'শিরোনামহীন': 'Untitled',
+    // table headings
+    'কোড': 'Code',
+    'নাম': 'Name',
+    'শাখা': 'Branch',
+    'ধরণ': 'Type',
+    'বিবরণ': 'Description',
+    'টাকা': 'Amount',
+    'তারিখ': 'Date',
+    'ইনচার্জ': 'Incharge',
+    'তৈরিকারী': 'Created by',
+    'টাস্কের শিরোনাম': 'Task title',
+    'নির্ধারিত তারিখ': 'Due date',
+    'সমস্যার বিবরণ': 'Issue description',
+    'গুরুত্ব': 'Priority',
+    'স্লিপ নং': 'Slip No.',
+    'জমা': 'Deposit',
+    'বকেয়া': 'Due',
+    // advance payment
+    'সক্রিয় পরিশোধ রেকর্ড': 'Active payment records',
+    'কোনো সক্রিয় রেকর্ড নেই।': 'No active records.',
+    'সক্রিয় মোট:': 'Active total:',
+    'আর্কাইভ রেকর্ড': 'Archived records',
+    'কোনো আর্কাইভ রেকর্ড নেই।': 'No archived records.',
+    'আর্কাইভ মোট:': 'Archived total:',
+    'অগ্রিম পরিশোধ — সম্পূর্ণ তালিকা': 'Advance Payment — Full List',
+    'সক্রিয় ও আর্কাইভ সহ সকল রেকর্ড': 'All records, active and archived',
+    'সক্রিয় রেকর্ড': 'Active records',
+    'সক্রিয় মোট টাকা': 'Active total amount',
+    'সর্বমোট টাকা': 'Grand total amount',
+    // business statistics
+    'সকল ব্যবসা পরিসংখ্যান রিপোর্ট': 'All business statistics reports',
+    'কোনো সংরক্ষিত রিপোর্ট পাওয়া যায়নি।': 'No saved reports were found.',
+    'ব্যবসা পরিসংখ্যান — সম্পূর্ণ তালিকা': 'Business Statistics — Full List',
+    'সকল সংরক্ষিত রিপোর্টের বিবরণ': 'Details of all saved reports',
+    'মোট রিপোর্ট': 'Total reports',
+    // donation (money collection)
+    'সক্রিয় অর্থ সংগ্রহ রেকর্ড': 'Active money collection records',
+    'কোনো সক্রিয় অর্থ সংগ্রহ রেকর্ড নেই।': 'No active money collection records.',
+    'অর্থ সংগ্রহ — সম্পূর্ণ তালিকা': 'Money Collection — Full List',
+    'সক্রিয় মোট': 'Active total',
+    // help (tasks)
+    'মুলতবি টাস্কসমূহ': 'Pending tasks',
+    '⚠️ এই টাস্কগুলো এখনও সম্পন্ন হয়নি। দ্রুত সম্পন্ন করুন।': '⚠️ These tasks are not completed yet. Please complete them soon.',
+    'অভিনন্দন! সকল টাস্ক সম্পন্ন হয়েছে।': 'Congratulations! All tasks are completed.',
+    'সম্পন্ন টাস্কসমূহ': 'Completed tasks',
+    'এখনো কোনো টাস্ক সম্পন্ন হয়নি।': 'No task has been completed yet.',
+    'সহায়তা — সম্পূর্ণ টাস্ক তালিকা': 'Help — Full Task List',
+    'মুলতবি ও সম্পন্ন সকল টাস্কের বিবরণ': 'Details of all pending and completed tasks',
+    'মুলতবি টাস্ক': 'Pending tasks',
+    'মেয়াদোত্তীর্ণ': 'Overdue',
+    'সম্পন্ন টাস্ক': 'Completed tasks',
+    // office issues
+    'চলমান সমস্যাসমূহ': 'Ongoing issues',
+    'তাৎক্ষণিক পদক্ষেপ নিন।': 'take immediate action.',
+    'কোনো চলমান সমস্যা নেই। সবকিছু ঠিকঠাক আছে!': 'No ongoing issues. Everything is in order!',
+    'সমাধানকৃত সমস্যাসমূহ': 'Resolved issues',
+    'কোনো সমাধানকৃত সমস্যা নেই।': 'No resolved issues.',
+    'অফিস সমস্যা ও সমাধান — সম্পূর্ণ তালিকা': 'Office Issues and Solutions — Full List',
+    'চলমান ও সমাধানকৃত সকল সমস্যার স্ট্যাটাস': 'Status of all ongoing and resolved issues',
+    'উচ্চ গুরুত্ব': 'High priority',
+    'মোট চলমান': 'Total ongoing',
+    'সমাধানকৃত': 'Resolved',
+    // premium
+    'সকল প্রিমিয়াম জমার রেকর্ড': 'All premium deposit records',
+    'কোনো প্রিমিয়াম জমার রেকর্ড নেই।': 'No premium deposit records.',
+    'মোট জমা:': 'Total deposit:',
+    'প্রিমিয়াম জমা — সম্পূর্ণ তালিকা': 'Premium Deposit — Full List',
+    'সকল প্রিমিয়াম কালেকশনের বিবরণ': 'Details of all premium collections',
+    'মোট এন্ট্রি': 'Total entries',
+    'মোট জমা': 'Total deposit',
+};
+
+function L(bn) {
+    if (CUR_LANG !== 'en' || typeof bn !== 'string') return bn;
+    return Object.prototype.hasOwnProperty.call(EN, bn) ? EN[bn] : bn;
+}
+
+// "N টি" in Bangla mode (exactly as before); the bare number in English mode.
+function countTi(n) {
+    return CUR_LANG === 'en' ? String(n) : toBnNum(n) + 'টি';
+}
+
+// Reads the recipient's language. Any error or missing row gives Bangla (the old behaviour).
+async function getUserLang(uid) {
+    try {
+        const { data, error } = await supabase
+            .from('settings')
+            .select('language')
+            .eq('uid', uid)
+            .maybeSingle();
+        if (error) throw error;
+        return (data && data.language === 'en') ? 'en' : 'bn';
+    } catch (e) {
+        console.log(`  ⚠️  Could not read language: ${e.message} — using Bangla.`);
+        return 'bn';
+    }
 }
 
 // ── 4. Admin UID (matches common.js) ─────────────────────────────
@@ -329,6 +461,7 @@ const FONT_IMPORT = `<link href="https://fonts.googleapis.com/css2?family=Noto+S
 const FONT_STACK  = `'SolaimanLipi', 'Kalpurush', 'Noto Sans Bengali', 'Arial Unicode MS', sans-serif`;
 
 function toBnNum(n) {
+    if (CUR_LANG === 'en') return String(n);   // EN-1: English digits for English recipients
     return String(n).replace(/\d/g, ch => '০১২৩৪৫৬৭৮৯'[+ch]);
 }
 
@@ -343,7 +476,7 @@ function formatTaka(val) {
     if (val === '—' || val === null || val === undefined) return '—';
     const num = Number(val);
     if (isNaN(num)) return String(val);
-    return '৳\u202f' + num.toLocaleString('bn-BD');
+    return '৳\u202f' + num.toLocaleString(CUR_LANG === 'en' ? 'en-IN' : 'bn-BD');
 }
 
 function priorityBadge(priority) {
@@ -353,7 +486,7 @@ function priorityBadge(priority) {
         low:    { bg: '#dcfce7', color: '#16a34a', border: '#86efac', label: 'কম' },
     };
     const s = map[priority] || map.medium;
-    return `<span style="display:inline-block;padding:2px 9px;border-radius:20px;font-size:16px;font-weight:900;background:${s.bg};color:${s.color};border:1px solid ${s.border}">${s.label}</span>`;
+    return `<span style="display:inline-block;padding:2px 9px;border-radius:20px;font-size:16px;font-weight:900;background:${s.bg};color:${s.color};border:1px solid ${s.border}">${L(s.label)}</span>`;
 }
 
 function typeBadge(label, accent = '#251577') {
@@ -371,19 +504,19 @@ function emailShell({ headerAccent = '#251577', headerAccent2 = '#3730a3', icon,
                 <div style="background:#f5f5ff;border:1.5px solid #dde0f8;border-radius:10px;padding:14px 12px;text-align:center">
                     <div style="font-size:24px;line-height:1">${c.icon}</div>
                     <div style="font-size:16px;font-weight:900;color:#251577;margin:6px 0 2px;font-family:${FONT_STACK}">${c.value}</div>
-                    <div style="font-size:16px;color:#6b7280;font-family:${FONT_STACK}">${c.label}</div>
+                    <div style="font-size:16px;color:#6b7280;font-family:${FONT_STACK}">${L(c.label)}</div>
                 </div>
             </td>`).join('')}
         </tr>
     </table>` : '';
 
     return `<!DOCTYPE html>
-<html lang="bn" dir="ltr">
+<html lang="${CUR_LANG === 'en' ? 'en' : 'bn'}" dir="ltr">
 <head>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${FONT_IMPORT}
-<title>${title}</title>
+<title>${L(title)}</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: 0; background: #eef0f8; }
@@ -414,7 +547,7 @@ ${FONT_IMPORT}
               <tr>
                 <td style="background:rgba(255,255,255,.18);border-radius:10px;padding:6px 14px">
                   <span style="color:#ffffff;font-size:16px;font-weight:900;font-family:${FONT_STACK}">
-                    🏢 অফিস ম্যানেজমেন্ট সিস্টেম
+                    🏢 ${L('অফিস ম্যানেজমেন্ট সিস্টেম')}
                   </span>
                 </td>
                 <td style="padding-left:10px">
@@ -431,8 +564,8 @@ ${FONT_IMPORT}
             <div style="width:64px;height:64px;background:rgba(255,255,255,.2);border-radius:50%;
                         display:inline-flex;align-items:center;justify-content:center;
                         font-size:32px;line-height:64px;margin-bottom:12px">${icon}</div>
-            <h1 style="margin:0 0 6px;color:#ffffff;font-size:24px;font-weight:900;font-family:${FONT_STACK}">${title}</h1>
-            ${subtitle ? `<p style="margin:0 0 8px;color:rgba(255,255,255,.8);font-size:16px;font-family:${FONT_STACK}">${subtitle}</p>` : ''}
+            <h1 style="margin:0 0 6px;color:#ffffff;font-size:24px;font-weight:900;font-family:${FONT_STACK}">${L(title)}</h1>
+            ${subtitle ? `<p style="margin:0 0 8px;color:rgba(255,255,255,.8);font-size:16px;font-family:${FONT_STACK}">${L(subtitle)}</p>` : ''}
             <div style="display:inline-block;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);
                         border-radius:20px;padding:5px 16px;margin-top:4px">
               <span style="color:#ffffff;font-size:16px;font-family:${FONT_STACK}">${timeSlot} &nbsp;·&nbsp; ${dateLabel}</span>
@@ -454,10 +587,10 @@ ${FONT_IMPORT}
           <td style="background:linear-gradient(135deg,#f5f5ff,#eef0fc);border:1.5px solid #dde0f8;
                      border-radius:12px;padding:16px 20px">
             <p style="margin:0 0 6px;font-size:13px;font-weight:900;color:#251577;font-family:${FONT_STACK}">
-              💡 দ্রুত টিপস
+              💡 ${L('দ্রুত টিপস')}
             </p>
             <p style="margin:0;font-size:16px;color:#4b5563;line-height:1.6;font-family:${FONT_STACK}">
-              নিয়মিত রেকর্ড আপডেট রাখুন। কোনো মুলতবি কাজ থাকলে দ্রুত সম্পন্ন করুন।
+              ${L('নিয়মিত রেকর্ড আপডেট রাখুন। কোনো মুলতবি কাজ থাকলে দ্রুত সম্পন্ন করুন।')}
             </p>
           </td>
         </tr>
@@ -472,10 +605,10 @@ ${FONT_IMPORT}
         <tr>
           <td>
             <p style="margin:0 0 4px;color:rgba(255,255,255,.9);font-size:13px;font-weight:900;font-family:${FONT_STACK}">
-              অফিস ম্যানেজমেন্ট সিস্টেম
+              ${L('অফিস ম্যানেজমেন্ট সিস্টেম')}
             </p>
             <p style="margin:0;color:rgba(255,255,255,.5);font-size:16px;font-family:${FONT_STACK}">
-              এই ইমেইল স্বয়ংক্রিয়ভাবে পাঠানো হয়েছে। ইমেইল বন্ধ করতে অ্যাকাউন্ট সেটিংসে যান।
+              ${L('এই ইমেইল স্বয়ংক্রিয়ভাবে পাঠানো হয়েছে। ইমেইল বন্ধ করতে অ্যাকাউন্ট সেটিংসে যান।')}
             </p>
           </td>
           <td align="right">
@@ -500,7 +633,7 @@ function tableHTML(headers, rows, emptyMsg, { amountCols = [], badgeCols = {}, r
           <tr>
             <td align="center" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:20px">
               <div style="font-size:24px;margin-bottom:8px">✅</div>
-              <p style="margin:0;color:#15803d;font-size:16px;font-weight:900;font-family:${FONT_STACK}">${emptyMsg}</p>
+              <p style="margin:0;color:#15803d;font-size:16px;font-weight:900;font-family:${FONT_STACK}">${L(emptyMsg)}</p>
             </td>
           </tr>
         </table>`;
@@ -510,7 +643,7 @@ function tableHTML(headers, rows, emptyMsg, { amountCols = [], badgeCols = {}, r
     const extraRows   = rows.length - displayRows.length + moreCount;   // SE-C3: moreCount = rows not fetched
     const thStyle = `padding:10px 12px;text-align:left;font-size:16px;color:#ffffff;
                      font-weight:900;background:#251577;font-family:${FONT_STACK};white-space:nowrap`;
-    const ths = headers.map(h => `<th style="${thStyle}">${h}</th>`).join('');
+    const ths = headers.map(h => `<th style="${thStyle}">${L(h)}</th>`).join('');
 
     const trs = displayRows.map((row, i) => {
         const vals = Object.values(row);
@@ -531,7 +664,7 @@ function tableHTML(headers, rows, emptyMsg, { amountCols = [], badgeCols = {}, r
     const extraNote = extraRows > 0
         ? `<tr><td colspan="${headers.length}" style="padding:8px 12px;font-size:16px;
                color:#6b7280;text-align:center;font-family:${FONT_STACK}">
-               আরও ${toBnNum(extraRows)}টি রেকর্ড আছে — অ্যাপে দেখুন।
+               ${CUR_LANG === 'en' ? `${extraRows} more records — view them in the app.` : `আরও ${toBnNum(extraRows)}টি রেকর্ড আছে — অ্যাপে দেখুন।`}
            </td></tr>`
         : '';
 
@@ -551,11 +684,11 @@ function sectionTitle(icon, label, count) {
       <tr>
         <td style="border-left:4px solid #251577;padding-left:12px">
           <span style="font-size:16px;font-weight:900;color:#251577;font-family:${FONT_STACK}">
-            ${icon} ${label}
+            ${icon} ${L(label)}
           </span>
           <span style="margin-left:8px;background:#251577;color:#fff;font-size:16px;
                        padding:2px 8px;border-radius:20px;font-weight:900;font-family:${FONT_STACK}">
-            ${toBnNum(count)}টি
+            ${countTi(count)}
           </span>
         </td>
       </tr>
@@ -571,11 +704,11 @@ function buildAdvancePaymentEmail({ dateLabel, timeSlot, data, officeName }) {
         ${sectionTitle('✅', 'সক্রিয় পরিশোধ রেকর্ড', active.length)}
         ${tableHTML(['কোড','নাম','শাখা','ধরণ','বিবরণ','টাকা','তারিখ'], active,
             'কোনো সক্রিয় রেকর্ড নেই।', { amountCols: ['amount'], badgeCols: { type: 'type' } })}
-        ${active.length > 0 ? `<p style="text-align:right;font-weight:900;color:#0f766e;font-family:${FONT_STACK};margin:8px 0 24px">সক্রিয় মোট: ${formatTaka(totalActive)}</p>` : ''}
+        ${active.length > 0 ? `<p style="text-align:right;font-weight:900;color:#0f766e;font-family:${FONT_STACK};margin:8px 0 24px">${L('সক্রিয় মোট:')} ${formatTaka(totalActive)}</p>` : ''}
         ${sectionTitle('📦', 'আর্কাইভ রেকর্ড', archived.length)}
         ${tableHTML(['কোড','নাম','শাখা','ধরণ','বিবরণ','টাকা','তারিখ'], archived,
             'কোনো আর্কাইভ রেকর্ড নেই।', { amountCols: ['amount'], badgeCols: { type: 'type' } })}
-        ${archived.length > 0 ? `<p style="text-align:right;font-weight:900;color:#6b7280;font-family:${FONT_STACK};margin:8px 0 0">আর্কাইভ মোট: ${formatTaka(totalArchived)}</p>` : ''}`;
+        ${archived.length > 0 ? `<p style="text-align:right;font-weight:900;color:#6b7280;font-family:${FONT_STACK};margin:8px 0 0">${L('আর্কাইভ মোট:')} ${formatTaka(totalArchived)}</p>` : ''}`;
     return emailShell({
         headerAccent: '#0f766e', headerAccent2: '#0d9488',
         icon: '💵', title: 'অগ্রিম পরিশোধ — সম্পূর্ণ তালিকা',
@@ -614,11 +747,11 @@ function buildDonationEmail({ dateLabel, timeSlot, data, officeName }) {
         ${sectionTitle('✅', 'সক্রিয় অর্থ সংগ্রহ রেকর্ড', active.length)}
         ${tableHTML(['কোড','নাম','শাখা','ধরণ','টাকা','তারিখ'], active,
             'কোনো সক্রিয় অর্থ সংগ্রহ রেকর্ড নেই।', { amountCols: ['amount'], badgeCols: { type: 'type' } })}
-        ${active.length > 0 ? `<p style="text-align:right;font-weight:900;color:#7c3aed;font-family:${FONT_STACK};margin:8px 0 24px">সক্রিয় মোট: ${formatTaka(totalActive)}</p>` : ''}
+        ${active.length > 0 ? `<p style="text-align:right;font-weight:900;color:#7c3aed;font-family:${FONT_STACK};margin:8px 0 24px">${L('সক্রিয় মোট:')} ${formatTaka(totalActive)}</p>` : ''}
         ${sectionTitle('📦', 'আর্কাইভ রেকর্ড', archived.length)}
         ${tableHTML(['কোড','নাম','শাখা','ধরণ','টাকা','তারিখ'], archived,
             'কোনো আর্কাইভ রেকর্ড নেই।', { amountCols: ['amount'], badgeCols: { type: 'type' } })}
-        ${archived.length > 0 ? `<p style="text-align:right;font-weight:900;color:#6b7280;font-family:${FONT_STACK};margin:8px 0 0">আর্কাইভ মোট: ${formatTaka(totalArchived)}</p>` : ''}`;
+        ${archived.length > 0 ? `<p style="text-align:right;font-weight:900;color:#6b7280;font-family:${FONT_STACK};margin:8px 0 0">${L('আর্কাইভ মোট:')} ${formatTaka(totalArchived)}</p>` : ''}`;
     return emailShell({
         headerAccent: '#7c3aed', headerAccent2: '#251577',
         icon: '🤝', title: 'অর্থ সংগ্রহ — সম্পূর্ণ তালিকা',
@@ -636,14 +769,18 @@ function buildHelpEmail({ dateLabel, timeSlot, data, officeName }) {
     const { pending, done } = data;
     const today = getTodayStr(); // Dhaka date, same as the rest of this file
     const overdue = pending.filter(r => r.date !== '(তারিখ নেই)' && r.date < today).length;
+    // EN-1: the stored defaults are Bangla; show them translated (same column order as before)
+    const _shown = r => CUR_LANG === 'en'
+        ? { title: r.title === 'শিরোনামহীন' ? L(r.title) : r.title, date: r.date === '(তারিখ নেই)' ? L(r.date) : r.date }
+        : r;
     const body = `
         ${sectionTitle('⏳', 'মুলতবি টাস্কসমূহ', pending.length)}
         ${pending.length > 0 ? `<p style="font-size:13px;color:#dc2626;font-weight:600;margin:0 0 12px;font-family:${FONT_STACK}">
-            ⚠️ এই টাস্কগুলো এখনও সম্পন্ন হয়নি। দ্রুত সম্পন্ন করুন।</p>` : ''}
-        ${tableHTML(['টাস্কের শিরোনাম','নির্ধারিত তারিখ'], pending,
+            ${L('⚠️ এই টাস্কগুলো এখনও সম্পন্ন হয়নি। দ্রুত সম্পন্ন করুন।')}</p>` : ''}
+        ${tableHTML(['টাস্কের শিরোনাম','নির্ধারিত তারিখ'], pending.map(_shown),
             'অভিনন্দন! সকল টাস্ক সম্পন্ন হয়েছে।')}
         ${sectionTitle('✅', 'সম্পন্ন টাস্কসমূহ', done.length)}
-        ${tableHTML(['টাস্কের শিরোনাম','তারিখ'], done,
+        ${tableHTML(['টাস্কের শিরোনাম','তারিখ'], done.map(_shown),
             'এখনো কোনো টাস্ক সম্পন্ন হয়নি।')}`;
     return emailShell({
         headerAccent: '#b45309', headerAccent2: '#f59e0b',
@@ -664,7 +801,7 @@ function buildIssueEmail({ dateLabel, timeSlot, data, officeName }) {
     const body = `
         ${sectionTitle('⚠️', 'চলমান সমস্যাসমূহ', pending.length)}
         ${highCount > 0 ? `<p style="font-size:13px;color:#dc2626;font-weight:600;margin:0 0 12px;font-family:${FONT_STACK}">
-            🔴 ${toBnNum(highCount)}টি উচ্চ-গুরুত্বের সমস্যা রয়েছে — তাৎক্ষণিক পদক্ষেপ নিন।</p>` : ''}
+            ${CUR_LANG === 'en' ? `🔴 ${highCount} high-priority issue${highCount === 1 ? '' : 's'} — ${L('তাৎক্ষণিক পদক্ষেপ নিন।')}` : `🔴 ${toBnNum(highCount)}টি উচ্চ-গুরুত্বের সমস্যা রয়েছে — তাৎক্ষণিক পদক্ষেপ নিন।`}</p>` : ''}
         ${tableHTML(['তারিখ','সমস্যার বিবরণ','গুরুত্ব'], pending,
             'কোনো চলমান সমস্যা নেই। সবকিছু ঠিকঠাক আছে!', { badgeCols: { priority: 'priority' } })}
         ${sectionTitle('✅', 'সমাধানকৃত সমস্যাসমূহ', resolved.length)}
@@ -699,7 +836,7 @@ function buildPremiumEmail({ dateLabel, timeSlot, data, officeName }) {
             'কোনো প্রিমিয়াম জমার রেকর্ড নেই।', { badgeCols: { type: 'type' } })}
         ${rows.length > 0 ? `
         <p style="text-align:right;font-weight:900;color:#0369a1;font-family:${FONT_STACK};margin:8px 0 0">
-          মোট জমা: ${formatTaka(totalDeposit)}
+          ${L('মোট জমা:')} ${formatTaka(totalDeposit)}
         </p>` : ''}`;
     return emailShell({
         headerAccent: '#0369a1', headerAccent2: '#251577',
@@ -723,8 +860,9 @@ const PAGE_MAP = {
         isEmpty:    (data) => data.pending.length === 0 && data.done.length === 0,
         totalRows:  (data) => data.pending.length + data.done.length,
         buildEmail: (p)   => buildHelpEmail(p),
-        subject:    (dateLabel, data) =>
-            `📋 সহায়তা — মুলতবি: ${data.pending.length}টি · সম্পন্ন: ${data.done.length}টি · ${dateLabel}`,
+        subject:    (dateLabel, data) => CUR_LANG === 'en'
+            ? `📋 Help — Pending: ${data.pending.length} · Completed: ${data.done.length} · ${dateLabel}`
+            : `📋 সহায়তা — মুলতবি: ${data.pending.length}টি · সম্পন্ন: ${data.done.length}টি · ${dateLabel}`,
     },
     office_issue: {
         name: 'অফিস সমস্যা ও সমাধান', icon: '⚠️', timeSlot: '⏰ দুপুর ১২টা',
@@ -732,8 +870,9 @@ const PAGE_MAP = {
         isEmpty:    (data) => data.pending.length === 0 && data.resolved.length === 0,
         totalRows:  (data) => data.pending.length + data.resolved.length,
         buildEmail: (p)   => buildIssueEmail(p),
-        subject:    (dateLabel, data) =>
-            `⚠️ অফিস সমস্যা ও সমাধান — চলমান: ${data.pending.length}টি · সমাধান: ${data.resolved.length}টি · ${dateLabel}`,
+        subject:    (dateLabel, data) => CUR_LANG === 'en'
+            ? `⚠️ Office Issues and Solutions — Ongoing: ${data.pending.length} · Resolved: ${data.resolved.length} · ${dateLabel}`
+            : `⚠️ অফিস সমস্যা ও সমাধান — চলমান: ${data.pending.length}টি · সমাধান: ${data.resolved.length}টি · ${dateLabel}`,
     },
     business_stats: {
         name: 'ব্যবসা পরিসংখ্যান', icon: '📊', timeSlot: '⏰ বিকাল ২টা',
@@ -746,8 +885,9 @@ const PAGE_MAP = {
         isEmpty:    (_data) => false,
         totalRows:  (data) => data.rows.length,
         buildEmail: (p)   => buildBusinessStatsEmail(p),
-        subject:    (dateLabel, data) =>
-            `📊 ব্যবসা পরিসংখ্যান — ${Math.max(data.rows.length, Number(data.total) || 0)}টি রিপোর্ট · ${dateLabel}`,
+        subject:    (dateLabel, data) => CUR_LANG === 'en'
+            ? `📊 Business Statistics — ${Math.max(data.rows.length, Number(data.total) || 0)} reports · ${dateLabel}`
+            : `📊 ব্যবসা পরিসংখ্যান — ${Math.max(data.rows.length, Number(data.total) || 0)}টি রিপোর্ট · ${dateLabel}`,
     },
     premium_submit: {
         name: 'প্রিমিয়াম জমা', icon: '🏦', timeSlot: '⏰ বিকাল ৪টা',
@@ -755,8 +895,9 @@ const PAGE_MAP = {
         isEmpty:    (data) => data.rows.length === 0,
         totalRows:  (data) => data.rows.length,
         buildEmail: (p)   => buildPremiumEmail(p),
-        subject:    (dateLabel, data) =>
-            `🏦 প্রিমিয়াম জমা — ${data.rows.length}টি এন্ট্রি · ${dateLabel}`,
+        subject:    (dateLabel, data) => CUR_LANG === 'en'
+            ? `🏦 Premium Deposit — ${data.rows.length} entries · ${dateLabel}`
+            : `🏦 প্রিমিয়াম জমা — ${data.rows.length}টি এন্ট্রি · ${dateLabel}`,
     },
     advance_payment: {
         name: 'অগ্রিম পরিশোধ', icon: '💵', timeSlot: '⏰ সন্ধ্যা ৬টা',
@@ -764,8 +905,9 @@ const PAGE_MAP = {
         isEmpty:    (data) => data.active.length === 0 && data.archived.length === 0,
         totalRows:  (data) => data.active.length + data.archived.length,
         buildEmail: (p)   => buildAdvancePaymentEmail(p),
-        subject:    (dateLabel, data) =>
-            `💵 অগ্রিম পরিশোধ — সক্রিয়: ${data.active.length}টি · আর্কাইভ: ${data.archived.length}টি · ${dateLabel}`,
+        subject:    (dateLabel, data) => CUR_LANG === 'en'
+            ? `💵 Advance Payment — Active: ${data.active.length} · Archived: ${data.archived.length} · ${dateLabel}`
+            : `💵 অগ্রিম পরিশোধ — সক্রিয়: ${data.active.length}টি · আর্কাইভ: ${data.archived.length}টি · ${dateLabel}`,
     },
     donation: {
         name: 'অর্থ সংগ্রহ', icon: '🤝', timeSlot: '⏰ রাত ৮টা',
@@ -773,8 +915,9 @@ const PAGE_MAP = {
         isEmpty:    (data) => data.active.length === 0 && data.archived.length === 0,
         totalRows:  (data) => data.active.length + data.archived.length,
         buildEmail: (p)   => buildDonationEmail(p),
-        subject:    (dateLabel, data) =>
-            `🤝 অর্থ সংগ্রহ — সক্রিয়: ${data.active.length}টি · আর্কাইভ: ${data.archived.length}টি · ${dateLabel}`,
+        subject:    (dateLabel, data) => CUR_LANG === 'en'
+            ? `🤝 Money Collection — Active: ${data.active.length} · Archived: ${data.archived.length} · ${dateLabel}`
+            : `🤝 অর্থ সংগ্রহ — সক্রিয়: ${data.active.length}টি · আর্কাইভ: ${data.archived.length}টি · ${dateLabel}`,
     },
 };
 
@@ -852,7 +995,7 @@ function maskEmailsInText(text) {
 
 async function sendEmail({ toEmail, toName, subject, htmlBody }) {
     await transporter.sendMail({
-        from:    `"অফিস ম্যানেজমেন্ট সিস্টেম" <${process.env.GMAIL_USER}>`,
+        from:    `"${L('অফিস ম্যানেজমেন্ট সিস্টেম')}" <${process.env.GMAIL_USER}>`,
         to:      { name: String(toName || ''), address: toEmail },
         subject: subject,
         html:    htmlBody
@@ -990,6 +1133,10 @@ async function run() {
 
             const toName = officeName || sub.email;
 
+            // EN-1: the e-mail follows this recipient's saved language (Bangla if unknown)
+            CUR_LANG = await getUserLang(uid);
+            const userDateLabel = getBengaliDateLabel();
+
             let marked = false, sent = false;   // B5-7: track the dedup mark and the real send
             try {
                 const data = await page.fetch(uid);
@@ -1011,8 +1158,8 @@ async function run() {
                 }
 
                 marked = true;
-                const htmlBody = page.buildEmail({ dateLabel, timeSlot: page.timeSlot, data, officeName });
-                const subject  = page.subject(dateLabel, data);
+                const htmlBody = page.buildEmail({ dateLabel: userDateLabel, timeSlot: L(page.timeSlot), data, officeName });
+                const subject  = page.subject(userDateLabel, data);
                 await sendEmail({ toEmail: sub.email, toName, subject, htmlBody });
                 sent = true;
                 console.log(`  📧 [${page.name}] → ${maskEmail(sub.email)} — OK (${page.totalRows(data)} records)`);
